@@ -15,3 +15,13 @@ menu "I2S Pin configuration"
     int "I2S DIN GPIO"
     default 7
 endmenu
+
+menu "ADC configuration"
+    config ADC_READ_TIMEOUT_MS
+    int "ADC READ TIMEOUT MS"
+    default 100
+
+    config RINGBUF_SEND_TIMEOUT_MS
+    int "RINGBUF SEND TIMEOUT MS"
+    default 10
+endmenu

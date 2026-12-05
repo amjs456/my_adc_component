@@ -63,9 +63,19 @@ esp_err_t my_adc_init() {
 
 void my_adc_read_task(void *args)
 {
+    if(args == NULL){
+        ESP_LOGE(TAG, "args is NULL");
+        vTaskDelete(NULL);
+        return;
+    }
     RingbufHandle_t buf_handle = (RingbufHandle_t)args;
-    size_t max_size = xRingbufferGetMaxItemSize(buf_handle);
+    size_t max_item_size = xRingbufferGetMaxItemSize(buf_handle);
     int32_t samples[BUF_SIZE / sizeof(int32_t)];
+    if(sizeof(samples) > max_item_size) {
+        ESP_LOGE(TAG, "Ringbuffer size is smaller than samples size");
+        vTaskDelete(NULL);
+        return;
+    }
     size_t r_bytes = 0;
     bool enabled = false;
 
@@ -83,7 +93,7 @@ void my_adc_read_task(void *args)
                 samples,
                 sizeof(samples),
                 &r_bytes,
-                portMAX_DELAY
+                CONFIG_ADC_READ_TIMEOUT_MS
             );
         switch (err) {
             case ESP_OK:
@@ -103,14 +113,14 @@ void my_adc_read_task(void *args)
                 goto cleanup;
         }
 
-        BaseType_t res = xRingbufferSend(buf_handle, samples, r_bytes, portMAX_DELAY);
+        BaseType_t res = xRingbufferSend(
+            buf_handle,
+            samples,
+            r_bytes,
+            pdMS_TO_TICKS(CONFIG_RINGBUF_SEND_TIMEOUT_MS)
+        );
         if(res != pdTRUE){
-            if(r_bytes > max_size){
-                ESP_LOGE(TAG, "Send data size is larger than ringbuffer size");
-                goto cleanup;
-            } else {
-                ESP_LOGW(TAG, "xRingbufferSend is timed out");
-            }
+            ESP_LOGW(TAG, "xRingbufferSend is timed out");
         }
         
     }
