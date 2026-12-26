@@ -3,5 +3,5 @@
 
 #define RINGBUFFER_SIZE 2048
 
-esp_err_t my_adc_init();
+esp_err_t my_adc_init(void);
 void my_adc_read_task(void *args);
